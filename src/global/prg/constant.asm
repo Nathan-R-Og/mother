@@ -7051,7 +7051,7 @@ CheckWanderingOOB:
 
 ;these are the same as
 ;Movement_INPLACE
-;B31_0497
+;Movement_SUCCESS
 
     lda map_area
     jsr SetObjectBank
@@ -7066,11 +7066,77 @@ CheckWanderingOOB:
 
  ; TODO: TILE COLLISION
 B31_03b4:
+
+	;Tile collision is performed by pulling the tile properties of a given target tile and 
+	;checking it's properties against some collision masks.
+	;Tile properties are single bytes, and for the purposes of collision are structured as follows:
+	;..hb qqqq
+	;|||| ||||
+	;|||| ++++-- quadrant collision data
+	;|||+------- blocked tile
+	;||+-------- enforce horizontal collision checks
+	;++--------- unused
+	;
+	;quadrant collision data, bits 0-3, represent binary collision data for the four quadrants of the tile,
+	;and are distributed as such:
+	;	
+	;	+---+---+
+	;	| 3 | 0 |
+	;	+---+---+
+	;	| 2 | 1 |
+	; 	+---+---+
+	;
+	;the "blocked tile" flag, bit 4, will ensure a tile is never a valid destination tile. 
+	;even if a tile is blocked from being stood on, we still want to define quadrant collision 
+	;in the case of diagonal movement. 
+	;
+	;the "enforce horizontal collision checks", bit 5, will ensure that collision checks even happen for a tile horizontally. 
+	;if the flag is not set, a tile will always allow horizontal movement 
+	;(unless it's blocked as a destination with bit 4, of course)
+	
+	; 
+	; relavant quadrant collision for horizontal movement: 
+	;
+	; +---+---+ +---+---+
+	; |   | x | | x |   |
+	; +---+---+ +---+---+
+	; |   | x | | x |   |
+	; +---+---+ +---+---+
+	; 
+
+	; relevant quadrant collision for vertical movement: 
+	;
+	; +---+---+ 
+	; |   |   |
+	; +---+---+
+	; | x | x |
+	; +---+---+    
+	; +---+---+
+	; | x | x |
+	; +---+---+
+	; |   |   |
+	; +---+---+ 
+
+	; relevant quadrant collision for diagonal movement:
+	;
+	; +---+---+ +---+---+
+	; |   |   | |   |   |
+	; +---+---+ +---+---+
+	; |   | x | | x |   |
+	; +---+---+ +---+---+ 	
+	; +---+---+ +---+---+
+	; |   | x | | x |   |
+	; +---+---+ +---+---+
+	; |   |   | |   |   |
+	; +---+---+ +---+---+
+	
     ;swap $8000 to bank $14
     lda #.BANK(Map_TileProperties)
     ldx #BANK::PRG8000
     jsr BANK_SWAP
 
+	;; UNK_A6 seems to always be 00, so we copy that to UNK_A2.
+	;; I'm sure there's some case where it's not, or else why not just load 0? but I don't have any proof otherwise.
     lda UNK_A6
     sta UNK_A2
 
@@ -7097,173 +7163,184 @@ MovementLUT:
 
 ; EAST MOVEMENT
 Movement_RIGHT:
-    ;x = destination tile
-    jsr GetMapTileImOn
+
+    ;a = destination tile
+    jsr GetDestinationTile
     tax
 
-    ;if !(maptile.5 & maptile.4), jump
+    ;if the tile is not blocked as a destination, and is not enforcing horizontal collision checks, 
+	;our destination tile is a valid spot to move to - check our path here from our current tile
     and #%00110000
     beq @check_path
-    ;elif !maptile.5, exit
+    ;elif the tile is blocked (bit 5 isn't set, so bit 4 MUST be), exit
     and #%00100000
     beq movement_generic_exit1
-    ;if (maptile.4 | maptile.3 | maptile.2), exit
+    ;do the horizontal movement check enforced by bit 5.
+	;if any quadrant on the left side of the tile has collision, or the tile is blocked, exit
+	;(side note - not sure we need to check bit 4 here at all, since it's taken care of in the early exit above.
+	; though, they probably could have also just take out the previous check against bit 5 entirely as well... would save bytes)
     txa
     and #%00011100
     bne movement_generic_exit1
 
     @check_path:
 
-    ;check current tile
+    ;check current tile (to the left of the destination)
     ldx #-1
     ldy #0
     jsr GetMapTileProperty
     tax
 
-    ;if !(maptile.5), move
+    ;if the current tile is not enforcing horizontal collision checks, no collision! jump to movement
     and #%00100000
-    beq B31_0425
-    ;else
-    ;if !(maptile.1 & maptile.0), move
+    beq movement_success_exit
+    ;else, we should check collision normally. 
+    ;if any quadrant on the right side of the tile has no collision, move
     txa
     and #%00000011
-    beq B31_0425
+    beq movement_success_exit
     ;else, just dont mvoe
     movement_generic_exit1:
     jmp Movement_INPLACE
 
 ; WEST MOVEMENT
 Movement_LEFT:
-    ;x = destination tile
-    jsr GetMapTileImOn
+
+    ;a = destination tile
+    jsr GetDestinationTile
     tax
 
-    ;if !(maptile.5 & maptile.4), jump
+    ;if the tile is not blocked as a destination, and is not enforcing horizontal collision checks, 
+	;our destination tile is a valid spot to move to - check our path here from our current tile
     and #%00110000
     beq @check_path
-    ;elif !maptile.5, exit
+    ;elif the tile is blocked (bit 5 isn't set, so bit 4 MUST be), exit
     and #%00100000
     beq movement_generic_exit1
-    ;if (maptile.4 | maptile.1 | maptile.0), exit
+    ;do the horizontal movement check enforced by bit 5.
+	;if any quadrant on the right side of the tile has collision, or the tile is blocked, exit
     txa
     and #%00010011
     bne movement_generic_exit1
 
     @check_path:
 
-    ;check current tile
+    ;check current tile (to the right of the destination)
     ldx #1
     ldy #0
     jsr GetMapTileProperty
     tax
 
-    ;if !(maptile.5), move
+    ;if the current tile is not enforcing horizontal collision checks, no collision! jump to movement
     and #%00100000
-    beq B31_0425
-    ;else
-    ;if (maptile.3 | maptile.2), exit
+    beq movement_success_exit
+    ;else, we should check collision normally. 
+    ;if any quadrant on the right side of the tile has collision, exit
     txa
     and #%00001100
     bne movement_generic_exit1
-B31_0425:
-    jmp B31_0497
+	;else, move
+movement_success_exit:
+    jmp Movement_SUCCESS
 
 ; NORTH MOVEMENT
 Movement_UP:
-    ;a = destination tile
-    jsr GetMapTileImOn
 
-    ;if (maptile.4 | maptile.2 | maptile.1), exit
+    ;a = destination tile
+    jsr GetDestinationTile
+
+    ;if any qudrant on the bottom of the tile has collision, or the tile is blocked, exit
     and #%00010110
     bne Movement_INPLACE
 
-    ;check current tile
+    ;check current tile (below the destination)
     ldx #0
     ldy #1 << 4
     jsr GetMapTileProperty
 
-    ;if maptile.3 | maptile.0, exit
+    ;if any quadrant on the top of the tile has, exit
     and #%00001001
     bne Movement_INPLACE
-    beq B31_0497
+	;else, move
+    beq Movement_SUCCESS
 
 ; NORTHEAST MOVEMENT
 Movement_UPRIGHT:
     ;a = destination tile
-    jsr GetMapTileImOn
+    jsr GetDestinationTile
 
-    ;if (maptile.4 | maptile.2), exit
+    ;if the bottom left qudrant of the tile has collision, or it is blocked, exit
     and #%00010100
     bne Movement_INPLACE
 
-    ;get tile upwards
+    ;get tile below the destination
     ldx #0
     ldy #1 << 4
     jsr GetMapTileProperty
 
-    ;if maptile.3, exit
+    ;if the top left quadrant of the tile has collision, exit
     and #%00001000
     bne Movement_INPLACE
 
-    ;get tile rightwards
+    ;get tile to the left of the destination
     ldx #-1
     ldy #0
     jsr GetMapTileProperty
 
-    ;if maptile.1, exit
+    ;if the bottom right quadrant of the tile has collision, exit
     and #%00000010
     bne Movement_INPLACE
 
-    ;get tile uprightwards
+    ;get the current tile, below and to the left of the destination
     ldx #-1
     ldy #1 << 4
     jsr GetMapTileProperty
 
-    ;if maptile.0, exit
+    ;if the top left quadrant of the tile has collision, exit
     and #%00000001
     bne Movement_INPLACE
+	;else, move
 
-
-    beq B31_0497
+    beq Movement_SUCCESS
 
 ; NORTHWEST MOVEMENT
 Movement_UPLEFT:
-    ;x = GetMapTileImOn
-    jsr GetMapTileImOn
+    ;a = destination tile
+    jsr GetDestinationTile
 
-    ;if (maptile.4 | maptile.1), exit
+    ;if the bottom right quadrant of the tile has collision, or the tile is blocked, exit
     and #%00010010
     bne Movement_INPLACE
 
-    ;get tile upwards
+    ;get the tile below the destination
     ldx #0
     ldy #1 << 4
     jsr GetMapTileProperty
 
-    ;if maptile.0, exit
+    ;if the top right quadrant of the tile has collision, exit
     and #%00000001
     bne Movement_INPLACE
 
-    ;get tile leftwards
+    ;get the tile to the right of the destination
     ldx #1
     ldy #0
     jsr GetMapTileProperty
 
-    ;if maptile.2, exit
+    ;if the bottom left quadrant of the tile has collision, exit
     and #%00000100
     bne Movement_INPLACE
 
-    ;get tile upleftwards
+    ;get the current tile, below and to the right of the desination
     ldx #1
     ldy #1 << 4
     jsr GetMapTileProperty
 
-    ;if maptile.3, exit
+    ;if the top left quadrant of the tile has collision, exit
     and #%00001000
     bne Movement_INPLACE
-
-
-    beq B31_0497
+	
+	;else, move
+    beq Movement_SUCCESS
 
 ; Obstacle found
 Movement_INPLACE:
@@ -7273,7 +7350,7 @@ Movement_INPLACE:
     rts
 
 ; No obstacle found
-B31_0497:
+Movement_SUCCESS:
     lda map_area
     jsr SetObjectBank
     clc
@@ -7286,105 +7363,104 @@ B31_0497:
 ;;;if .2 or .1 are set, it fails
 ;;;else, it passes
 Movement_DOWN:
-    ;a = GetMapTileImOn
-    jsr GetMapTileImOn
+    ;a = destination tile
+    jsr GetDestinationTile
 
-    ;if (maptile.4 | maptile.3 | maptile.0), exit
+    ;if any quadrant of the top of the tile has collision, or the tile is blocked, exit
     and #%00011001
     bne Movement_INPLACE
 
-    ;move down
-
+	;get the current tile, above the destination tile
     ldx #0
     ldy #-1 << 4
-    ;a = GetMapTileImOn
     jsr GetMapTileProperty
 
-    ;if maptile.2 | maptile.1, exit
+    ;if any quadrant on the bottom of the tile has collision, exit
     and #%00000110
     bne Movement_INPLACE
-    beq B31_0497
+	;else, move
+    beq Movement_SUCCESS
 
 ; SOUTHEAST MOVEMENT
 Movement_DOWNRIGHT:
-    ;a = GetMapTileImOn
-    jsr GetMapTileImOn
+    ;a = destination tile
+    jsr GetDestinationTile
 
-    ;if (maptile.4 | maptile.3), exit
+    ;if the top left quadrant of the tile has collision, or the tile is blocked, exit
     and #%00011000
     bne Movement_INPLACE
 
-    ;get tile downwards
+    ;get the tile above the destination
     ldx #0
     ldy #-1 << 4
     jsr GetMapTileProperty
 
-    ;if maptile.2, exit
+    ;if the bottom left quadrant of the tile has collision, exit
     and #%00000100
     bne Movement_INPLACE
 
-    ;get tile rightwards
+    ;get tile to the left of the destination
     ldx #-1
     ldy #0
     jsr GetMapTileProperty
 
-    ;if maptile.0, exit
+    ;if the top right quadrant of the tile has collision, exit
     and #%00000001
     bne Movement_INPLACE
 
-    ;get tile downrightwards
+    ;get the current tile, above and to the left of the destination
     ldx #-1
     ldy #-1 << 4
     jsr GetMapTileProperty
 
-    ;if maptile.1, exit
+    ;if the bottom right quadrand of the tile has collision, exit
     and #%00000010
     bne Movement_INPLACE
 
 
-    beq B31_0497
+    beq Movement_SUCCESS
 
 ; SOUTHWEST MOVEMENT
 Movement_DOWNLEFT:
-    ;a = GetMapTileImOn
-    jsr GetMapTileImOn
+    ;a = destination tile
+    jsr GetDestinationTile
 
-    ;if (maptile.4 | maptile.0), jump
+    ;if the top right quadrant of the tile has collision, or the tile is blocked, exit
     and #%00010001
     bne Movement_INPLACE
 
-    ;get tile downwards
+    ;get tile above the destination
     ldx #0
     ldy #-1 << 4
     jsr GetMapTileProperty
 
-    ;if maptile.1, exit
+    ;if the bottom right quadrant of the tile has collision, exit
     and #%00000010
     bne Movement_INPLACE
 
-    ;get tile leftwards
+    ;get tile to the right of the destination
     ldx #1
     ldy #0
     jsr GetMapTileProperty
 
-    ;if maptile.3, exit
+    ;if the top left quadrant of the tile has collision, exit
     and #%00001000
     bne Movement_INPLACE
 
 
-    ;get tile downleftwards
+    ;get the current tile, above and to the right of the destination
     ldx #1
     ldy #-1 << 4
     jsr GetMapTileProperty
 
-    ;if maptile.2, exit
+    ;if the bottom left quadrant of the tile has collision, exit
     and #%00000100
     bne Movement_INPLACE
+	
+	;else, move
+    beq Movement_SUCCESS
 
-
-    beq B31_0497
-
-GetMapTileImOn:
+GetDestinationTile:
     ldx #0
     ldy #0
     jsr GetMapTileProperty
@@ -7394,46 +7470,91 @@ GetMapTileImOn:
     rts
 
 GetMapTileProperty:
-    clc
 
-    ;y = x + (y + UNK_A1)
+	;UNK_A1 holds the destination tile position relative to sector space. 
+	;a sector is made up of 4x4 chunks, and each chunk is made up of 4x4 meta tiles
+	;therefore, a sector is 16x16 metatiles. 
+	;UNK_A1 therefor can hold the X and Y position in one byte, as such:
+	;
+	;yyyy xxxx
+	;|||| ||||
+	;|||| ++++--- x position of meta tile in sector space
+	;++++-------- y position of meta tile in sector space
+	;
+	;the y and x registers hold offsets to this position that we will add to UNK_A1 to find a different tile relative 
+	;to the destination, which we will grab and send the tile properties of. 
+	
+	; relevant variables 
+	; UNK_A1: contains the Y,X position of the destination tile relative to  sector space
+	; UNK_A3: used in the first section as a temporary variable to help with adding the offset to the destination tile position
+	; UNK_A6/A7: pointer to the sprite position page in the on-screen sector data that the destination tile resides in (6400 or 6500)
+	; UNK_A2/A3: pointer within the tile index page within the on-screen sector data to find the target tile's index value
+	; UNK_A4/A5: pointer within the map tile properties table, offset to the deisred tile set of the target tile
+
+	
+	; add the Y offset to the destination tile position, store the result in UNK_A3
+	clc
     tya
     adc UNK_A1
-    sta UNK_A3
+    sta UNK_A3	
+	; add the X offset to our previous result
     clc
     txa
     adc UNK_A3
+	
+	;;copy the result to Y
     tay
-    ;a = (a ^ UNK_A3) & $f0
+	;;flip the bits with the previous result, and mask out the top bits
     eor UNK_A3
     and #$f0
-    ;if a == 0, jump
-    beq @B31_052f
+    ;if a == 0, that means our addition to the X half of the position didn't overflow. jump ahead with A = 0
+    beq @finishedTileOffset
+	;otherwise, we need to fix the Y half - load the result of the first addition, mask out the upper bits, and store it back
     lda UNK_A3
     and #$f0
     sta UNK_A3
+	;take the result from adding X, keep the lower bits, and bring in the higher bits from UNK_A3
     tya
     and #$0f
     ora UNK_A3
+	;store the result in Y, and go into the next section with A = 1
     tay
+	
 
     ;a = 1
     lda #1
-    @B31_052f:
-    ;UNK_A3 = (a ^ UNK_A6+1) + $fc
-    eor UNK_A6+1
+    @finishedTileOffset:
+	
+	;a = 0: X position offset is within sector
+	;a = 1: X position offset overflowed to new sector
+	
+	;the first 6 pages of SRAM are dedicated to holding data for 2 screens worth of sector data, updated as the screen scrolls along with the nametables.
+	;pages 1 & 2 (6000 - 61FF) = meta tile indexes 
+	;pages 3 & 4 (6200 - 63FF) = meta tile attributes
+	;pages 5 & 6 (6400 - 65FF) = sprite/object positions 
+	
+	;the pages are 16x16 tile grids placed side by side. the pages wrap vertically, but cross eachother horizontally. (this matches the use of vertical mirroring on the PPU)
+	;in other words, tile updates vertically are self contained to a page, but tile updates horizontally that overflow move between pages.
+	;this is why we care about the X position overflow, but not the Y position
+	
+	;UNK_A6+1 is the high byte of the sprite position page for the destination sector
+
+    ;if we overflowed X, we're checking a tile outside of teh destination page, and we need to account for that
+    eor UNK_A6+1 
     clc
-    adc #$fc
-    sta UNK_A3
+    adc #$fc  ;;subtract 4 to get to the tile meta data pages
+    sta UNK_A3;;and save that out as our high byte for the tile access below
 
     ;UNK_A4 = 0
     lda #0
     sta UNK_A4
 
-    ;UNK_A2 is probably $6000 by this point
-    ;get tile?
-    lda (UNK_A2), y
-    ;if tile.7, jump
+    ;UNK_A2 = always 0, as far as I can tell
+	;UNK_A3 = which sector page to access the tile from (6000 or 6100)
+	;as a pointer: 
+    ;get tile from current sector
+    lda (UNK_A2), y	;load up the meta tile data from sector 
+    ;if check bit 7 of the tile - this determines which tile set we're going to get tile collision data from
     bmi @skip
     lda map_tileset_1 ;get tileset 1
     .byte $2c ; BIT trick
@@ -7443,13 +7564,22 @@ GetMapTileProperty:
     ;UNK_A4 = pointer into map tile properties
     lsr a
     ror UNK_A4
+	;at this point, depending on the tile set: 
+	; UNK_A4 = 0x00 or 0x80
+	; a = 1 or 0
+	; which will mean, when adding to the high byte:
+	; tileset 0 collision = 8000
+	; tileset 1 collision = 8080
+	; tileset 2 collision = 8100
+	; tileset 3 collision = 8180
+	; etc.
     adc #.HIBYTE(Map_TileProperties)
     sta UNK_A4+1
 
-    lda (UNK_A2), y
-    and #$7f
-    tay
-    lda (UNK_A4), y
+    lda (UNK_A2), y	;load meta tile index from the sector data in SRAM
+    and #$7f		;remove the tile set bit
+    tay				;move to Y for the tile index
+    lda (UNK_A4), y ;load the tile property
 
     rts
 
@@ -8588,7 +8718,7 @@ B31_0b92:
 
     lda UNK_A6
     sta UNK_A2
-    jsr GetMapTileImOn
+    jsr GetDestinationTile
     lda map_area
     jsr SetObjectBank
     bit movement_direction+1
