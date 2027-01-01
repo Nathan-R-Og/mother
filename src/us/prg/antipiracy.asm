@@ -228,9 +228,9 @@ ShowAntipiracy:
 
     ;load antipiracy message
     lda #.LOBYTE(UMSG::ANTIPIRACY)
-    sta UNK_73+1
+    sta text_id+1
     lda #.HIBYTE(UMSG::ANTIPIRACY)
-    sta UNK_73
+    sta text_id
 
     ;ntbl_x = 2
     lda #2
@@ -804,11 +804,11 @@ RepelRing_Effect:
     rts
 
     @out_of_repels:
-    ;UNK_73 = UMSG::REPEL_RING_BREAK (big endian)
+    ;text_id = UMSG::REPEL_RING_BREAK (big endian)
     lda #.LOBYTE(UMSG::REPEL_RING_BREAK)
-    sta UNK_73+1
+    sta text_id+1
     lda #.HIBYTE(UMSG::REPEL_RING_BREAK)
-    sta UNK_73
+    sta text_id
 
     lda #.BANK(O_PrintText)
     ldx #.LOBYTE(O_PrintText-1)

@@ -776,7 +776,7 @@ DisplayText_battle:
         sta tilepack_ptr
         iny
         lda (battle_wordvar60), y
-        sta UNK_73
+        sta text_id
     .endif
     PrintChar: ; assumed function
     .ifdef VER_JP

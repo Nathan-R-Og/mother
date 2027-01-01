@@ -1757,13 +1757,13 @@ PromptWho:
 
     lda tilepack_ptr
     pha
-    lda UNK_73
+    lda text_id
     pha
 
     jsr B19_1763
 
     pla
-    sta UNK_73
+    sta text_id
     pla
     sta tilepack_ptr
 
@@ -1793,7 +1793,7 @@ ReadOverworldMessageLUT:
     lda OverworldMessageLUT, x
     sta tilepack_ptr
     lda OverworldMessageLUT+1, x
-    sta UNK_73
+    sta text_id
     rts
 
 OverworldMessageLUT:
@@ -2299,7 +2299,7 @@ SetPrintingState2:  ; ?
 OTC_Brk:
     inc tilepack_ptr
     bne O_DoPrintingState8
-    inc UNK_73
+    inc text_id
 O_DoPrintingState8:
     ldy ntbl_y
     cpy #$1b
@@ -2375,7 +2375,7 @@ B19_0d98:
     dec ntbl_y
     lda tilepack_ptr
     pha
-    lda UNK_73
+    lda text_id
     pha
     lda #$12
     sta UNK_70
@@ -2383,7 +2383,7 @@ B19_0d98:
     ldx #.HIBYTE(string_yesno_2)
     jsr O_DrawCurrentTilepack
     pla
-    sta UNK_73
+    sta text_id
     pla
     sta tilepack_ptr
     rts
