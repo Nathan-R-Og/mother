@@ -582,7 +582,7 @@ credits_cmd_draw_text:
     sta tilepack_ptr
     iny
     lda (UNK_40), y
-    sta UNK_73
+    sta text_id
 
     lda #2
     sta ntbl_x
@@ -664,7 +664,7 @@ credits_cmd_draw_text_xy:
     sta tilepack_ptr
     iny
     lda (UNK_40), y
-    sta UNK_73
+    sta text_id
 
     ;get next byte (x pos)
     iny

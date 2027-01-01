@@ -2596,8 +2596,9 @@ GetTextData:
         lda text_id
         bpl @L3CC2A
     .else
+        ; US - hi-byte of text id. if below 0x80, then text is in CHR
         lda text_id
-        bpl @B30_0aa9
+        bpl @CHRTextReader
     .endif
     sta tilepack_ptr+1
     rts
@@ -2631,22 +2632,27 @@ GetTextRowPtr:
     sta text_id
     rts
 .else
-@B30_0aa9:
-    cmp #$7f
-    bcs @B30_0ae1
-    tax
-    lda text_id+1
-    asl text_id+1
-    rol text_id
-    adc text_id+1
-    sta text_id+1
-    txa
-    adc text_id
-    adc #$80
-    sta tilepack_ptr+1
+@CHRTextReader:
+    cmp #$7f        ; 7f = already in middle of msg
+    bcs @B30_0ae1   ; skip lookup if yes
+
+    ; tilepack_ptr = $8000 + (id*3)
+    tax                     ; X = id high
+    lda text_id+1           ; A = id low
+    asl text_id+1           ; id * 2, low
+    rol text_id             ; id * 2, high (carry is now 0)
+    adc text_id+1           ; low + low * 2
+    sta text_id+1           ; = tilepack_ptr low
+    txa                     ; A = id high
+    adc text_id             ; high + high * 2 + carry
+    adc #$80                ; the table starts at $8000
+    sta tilepack_ptr+1      ; tilepack_ptr = address of the table entry
+
+    ; prime text id as "continue" #$7f
     lda #$7f
     sta text_id
 
+    ; preserve current prg bank
     lda current_banks+BANK::PRG8000
     pha
 
@@ -2655,16 +2661,18 @@ GetTextRowPtr:
     ldx #BANK::PRG8000
     jsr BANK_SWAP
 
+    ; write el faraddr
     ldy #0
     lda (tilepack_ptr), y
-    sta UNK_9
+    sta text_source         ; CHR offset, bits 0-7
     iny
     lda (tilepack_ptr), y
-    sta UNK_9+1
+    sta text_source+1       ; bits 8-15
     iny
     lda (tilepack_ptr), y
-    sta UNK_9+2
+    sta text_source+2       ; bit 16
 
+    ; put old bank back
     pla
     jsr BANK_SWAP
 
@@ -2672,61 +2680,64 @@ GetTextRowPtr:
     jsr PpuSync
 
     lda #NMI_COMMANDS::PPU_READ_TEXT
-    sta nmi_queue ; READ_TEXT_DATA
+    sta nmi_queue
 
     ;bank = ((addr & 0xffff00) >> 2) | 0x008000
     ;bank = (bank >> 16) & 0x0000ff
-    lda UNK_9+2
-    lsr a
-    lda UNK_9+1
-    ror a
-    sec
-    ror a
-    sta nmi_queue+1 ; Set bank
+    lda text_source+2
+    lsr a                   ; bit 16 into carry
+    lda text_source+1
+    ror a                   ; >> 9 in total
+    sec                     ; this 1 becomes the $80
+    ror a                   ; >> 10, with bit 7 set
+    sta nmi_queue+1         ; 1 KB CHR page (NMI maps this one and the next)
 
     ;address = addr & 0x00ffff
     ;address = ((address >> 8) & 3) | 8
-    lda UNK_9+1
-    and #3
-    ora #8
-    sta nmi_queue+2 ; Address lo
-    lda UNK_9
-    sta nmi_queue+3 ; Address hi
+    lda text_source+1
+    and #3                  ; bits 8-9 position in the page
+    ora #8                  ; page mapped at $0800
+    sta nmi_queue+2         ; PPU Address lo
+    lda text_source
+    sta nmi_queue+3         ; PPU Address hi
 
+    ; end nmi command header
     lda #0
-    sta nmi_queue+4 ; END
-
-    lda #0
+    sta nmi_queue+4
+    lda #0 ; uh...
     sta nmi_data_offset
 
-    lda #$80
+    ; ok nmi, please run my queue
+    lda #NMI_MODE::RUNNING
     sta new_animation_timer
 
+    ; we got the text from ppu into ram, hurray!
     lda #.LOBYTE(text_data_buffer)
     sta tilepack_ptr
     lda #.HIBYTE(text_data_buffer)
     sta tilepack_ptr+1
     jmp PpuSync
 
+; After a line is printed: move text_source past the bytes that were used
 GetTextRowPtr:
     lda tilepack_ptr+1
-    bpl @B30_0b21
-    sta text_id
+    bpl @B30_0b21 ; below $80 = it was read from the buffer
+    sta text_id   ; cpu text: keep the new address hi-byte
     rts
 
 @B30_0b21:
     sec
-    lda text_id+1
-    sbc #$10
+    lda tilepack_ptr
+    sbc #$10            ; buffer starts at $0110, so this = bytes used
     clc
-    adc UNK_9
-    sta UNK_9
+    adc text_source
+    sta text_source     ; offset += bytes used
     lda #0
-    adc UNK_9+1
-    sta UNK_9+1
+    adc text_source+1
+    sta text_source+1   ; carry into bits 8-15
     lda #0
-    adc UNK_9+2
-    sta UNK_9+2
+    adc text_source+2
+    sta text_source+2   ; carry into bit 16
     rts
 
 .endif
@@ -10393,7 +10404,7 @@ B31_14ce:
 
     lda UNK_64+1
     .ifdef VER_JP
-        sta UNK_73
+        sta text_id
         jsr GetTextData
     .else
         sta tilepack_ptr+1

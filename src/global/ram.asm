@@ -2,160 +2,187 @@
 
 .segment        "ZP": zeropage
 ; zeropage global variables
-UNK_0: .res 1
-UNK_1: .res 1
-UNK_2: .res 1
-UNK_3: .res 1
-UNK_4: .res 1
-UNK_5: .res 1
-UNK_6: .res 1 ; antipiracy byte
-music_bank: .res 1 ; $7
-melody_timer: .res 1 ; $8
-UNK_9: .res 3
-player_direction: .res 1 ;$C
-UNK_d: .res 1
-fade_type: .res 1 ;$E
-UNK_f: .res 1
-map_tileset_1: .res 1 ; $10
-map_tileset_1_lobits: .res 1 ; $11
-map_tileset_2: .res 1 ; $12
-map_tileset_2_lobits: .res 1 ; $13
-map_current_palette: .res 1 ; $14
-map_area: .res 1 ; $15
-map_meta_nullchunk: .res 1 ; $16
-map_meta_nulltilesetchr: .res 1 ; $17
-player_x: .res 2 ; $18
-player_y: .res 2 ; $1A
-UNK_1c: .res 3
-UNK_1F: .res 1 ; $1F -> 1 when run button is held?
-fade_flag: .res 1 ; $20
-is_scripted: .res 1 ; $21 -> An object index?
-autowalk_direction: .res 1 ; $22 ; For cutscenes? If bit 4 is set, then walks through other objects
-is_tank: .res 1 ; $23
-UNK_24: .res 2 ; $24
+
+; 0-Series : Fundamentals (many unused)
+UNK_0:                      .res 1
+UNK_1:                      .res 1
+UNK_2:                      .res 1
+UNK_3:                      .res 1
+UNK_4:                      .res 1
+UNK_5:                      .res 1
+UNK_6:                      .res 1 ; antipiracy byte
+music_bank:                 .res 1 ; $7
+melody_timer:               .res 1 ; $8
+text_source:                .res 3 ; $9 faraddr to the text used by the text reader engine
+player_direction:           .res 1 ; $C
+UNK_d:                      .res 1
+fade_type:                  .res 1 ; $E
+UNK_f:                      .res 1
+
+; 1-Series: Overworld Basic Movement RAM
+map_tileset_1:              .res 1 ; $10
+map_tileset_1_lobits:       .res 1 ; $11
+map_tileset_2:              .res 1 ; $12
+map_tileset_2_lobits:       .res 1 ; $13
+map_current_palette:        .res 1 ; $14
+map_area:                   .res 1 ; $15
+map_meta_nullchunk:         .res 1 ; $16
+map_meta_nulltilesetchr:    .res 1 ; $17
+player_x:                   .res 2 ; $18
+player_y:                   .res 2 ; $1A
+UNK_1c:                     .res 3
+UNK_1F:                     .res 1 ; $1F -> 1 when run button is held?
+
+; 2-Series: Overworld States and Objects RAM
+fade_flag:                  .res 1 ; $20
+is_scripted:                .res 1 ; $21 -> An object index?
+autowalk_direction:         .res 1 ; $22 ; For cutscenes? If bit 4 is set, then walks through other objects
+is_tank:                    .res 1 ; $23
+UNK_24:                     .res 2 ; $24
 ; $25 -> Cutscene flag? Doesn't allow run button and NPCs are frozen
-random_num: .res 2 ; $26
+random_num:                 .res 2 ; $26
 ; $28 -> Object script character ID
 ; $29 -> Object script item ID
-UNK_28: .res 2
-global_wordvar: .res 2 ; $2A ; Object script 16-bit number
-UNK_2C: .res 4
-object_pointer: .res 2 ; $30 ; Pointer to object_memory
-object_data: .res 2 ; $32 ; Pointer to ROM object data
-UNK_34: .res 1 ; $34 -> Object script interaction type
-object_script_offset: .res 1 ; $35 ; TODO: APPLY ALL LABELS
-UNK_36: .res 1
-UNK_37: .res 1
-UNK_38: .res 2 ;probably a party_info pointer
-UNK_3A: .res 4
-movement_direction: .res 2 ; $3E
-UNK_40: .res 1 ; $40 -> CHR bank 2 during IRQ?
-UNK_41: .res 1 ; $41 -> CHR bank 3 during IRQ?
-UNK_42: .res 1 ; $42 -> CHR bank 4 during IRQ? -- ALSO: Another party member? Seems related to $28
-UNK_43: .res 1 ; $43 -> CHR bank 5 during IRQ?
-UNK_44: .res 1
-UNK_45: .res 1
-UNK_46: .res 1 ; $46 -> Some scanline for IRQ?
-UNK_47: .res 1
-enemy_group: .res 1 ; $48
-UNK_49: .res 7
+UNK_28:                     .res 2
+global_wordvar:             .res 2 ; $2A ; Object script 16-bit number
+UNK_2C:                     .res 4
+
+; 3-Series: More Object RAM
+object_pointer:             .res 2 ; $30 ; Pointer to object_memory
+object_data:                .res 2 ; $32 ; Pointer to ROM object data
+UNK_34:                     .res 1 ; $34 -> Object script interaction type
+object_script_offset:       .res 1 ; $35 ; TODO: APPLY ALL LABELS
+UNK_36:                     .res 1
+UNK_37:                     .res 1
+UNK_38:                     .res 2 ;probably a party_info pointer
+UNK_3A:                     .res 4
+movement_direction:         .res 2 ; $3E
+
+; 4-Series: Battle UI and Crossbank (engine) Import/Export RAM
+UNK_40:                     .res 1 ; $40 -> CHR bank 2 during IRQ?
+UNK_41:                     .res 1 ; $41 -> CHR bank 3 during IRQ?
+UNK_42:                     .res 1 ; $42 -> CHR bank 4 during IRQ? -- ALSO: Another party member? Seems related to $28
+UNK_43:                     .res 1 ; $43 -> CHR bank 5 during IRQ?
+UNK_44:                     .res 1
+UNK_45:                     .res 1
+UNK_46:                     .res 1 ; $46 -> Some scanline for IRQ?
+UNK_47:                     .res 1
+enemy_group:                .res 1 ; $48
+UNK_49:                     .res 7
 ; $4E -> Damage (16-bit) -- only during battle?
-UNK_50: .res $10
+
+; 5-Series: Battle Offset RAM
+UNK_50:                     .res $10
 ; $53 -> Attacker offset -- in battles
 ; $54 -> Target offset -- in battles
 ; $58 -> Move type -- only during battle?
-UNK_60: .res 2
-UNK_62: .res 2
-UNK_64: .res 2
-UNK_66: .res 2
-UNK_68: .res 2
-UNK_6A: .res 2
-UNK_6C: .res 2
-UNK_6E: .res 2
-UNK_70: .res 1
-UNK_71: .res 1
-UNK_72: .res 1
-text_id:
-UNK_73: .res 1
-tilepack_ptr: .res 2        ; $74
-ntbl_x: .res 1
-ntbl_y: .res 1
-UNK_78: .res 1
-UNK_79: .res 1
-UNK_7A: .res 1
-UNK_7B: .res 1
-UNK_7C: .res 1
-UNK_7D: .res 1
-char_count: .res 1          ; counts chars (not charas...)
-byte_count: .res 1          ; counts bytes (todo: find purpose)
-UNK_80: .res 2
+
+; 6-Series: Text Engine Variables and Ptrs
+UNK_60:                     .res 2
+UNK_62:                     .res 2
+UNK_64:                     .res 2
+UNK_66:                     .res 2
+UNK_68:                     .res 2
+UNK_6A:                     .res 2
+UNK_6C:                     .res 2
+UNK_6E:                     .res 2
+
+; 7-Series: Text Engine WRAM
+UNK_70:                     .res 1
+UNK_71:                     .res 1
+UNK_72:                     .res 1
+text_id:                    .res 1 ; $73 - text id
+tilepack_ptr:               .res 2 ; $74
+ntbl_x:                     .res 1
+ntbl_y:                     .res 1
+UNK_78:                     .res 1
+UNK_79:                     .res 1
+UNK_7A:                     .res 1
+UNK_7B:                     .res 1
+UNK_7C:                     .res 1
+UNK_7D:                     .res 1
+char_count:                 .res 1 ; counts chars (not charas...)
+byte_count:                 .res 1 ; counts bytes (todo: find purpose)
+
+; 8-Series: Menu Engine WRAM
+UNK_80:                     .res 2
 
 ; Position of menu cursor in whole numbers, incrementing by 1 per step
-menucursor_pos: .res 2 ; $82
-UNK_84: .res 2
-menu_x_pos: .res 1 ; $86 ; X pos in whole numbers
-menu_y_pos: .res 1 ; $87 ; Y pos in whole numbers
-map_tmp_ptr: .res 2 ; $88
-UNK_8A: .res 2
-UNK_8C: .res 4
-UNK_90: .res 4
-UNK_94: .res 1 ; map bank
-UNK_95: .res 1
-UNK_96: .res 1
-UNK_97: .res 1
-UNK_98: .res 3
-UNK_9B: .res 1
-UNK_9C: .res 4
+menucursor_pos:             .res 2 ; $82
+UNK_84:                     .res 2
+menu_x_pos:                 .res 1 ; $86 ; X pos in whole numbers
+menu_y_pos:                 .res 1 ; $87 ; Y pos in whole numbers
+map_tmp_ptr:                .res 2 ; $88
+UNK_8A:                     .res 2
+UNK_8C:                     .res 4
+
+; 9-Series: unk chr banks
+UNK_90:                     .res 4
+UNK_94:                     .res 1 ; map bank
+UNK_95:                     .res 1
+UNK_96:                     .res 1
+UNK_97:                     .res 1
+UNK_98:                     .res 3
+UNK_9B:                     .res 1
+UNK_9C:                     .res 4
+
+; A-Series: unk collision
 ; $a0 -> Player movement direction?
-UNK_A0: .res 1
-UNK_A1: .res 1
-UNK_A2: .res 1
-UNK_A3: .res 1
-UNK_A4: .res 1
-UNK_A5: .res 1
-UNK_A6: .res 2 ;object object_m_colPointer?
-UNK_A8: .res 1
-UNK_A9: .res 1
+UNK_A0:                     .res 1
+UNK_A1:                     .res 1
+UNK_A2:                     .res 1
+UNK_A3:                     .res 1
+UNK_A4:                     .res 1
+UNK_A5:                     .res 1
+UNK_A6:                     .res 2 ;object object_m_colPointer?
+UNK_A8:                     .res 1
+UNK_A9:                     .res 1
 ; $aa -> X position for collision detection?
-UNK_AA: .res 2 ;mirror of xpos? object world xpos?
+UNK_AA:                     .res 2 ;mirror of xpos? object world xpos?
 ; $ac -> Y position for collision detection?
-UNK_AC: .res 2 ;mirror of ypos? object world ypos?
-UNK_AE: .res 2
-unk_b0: .res 1 ; $b0
-unk_b1: .res 1 ; $b1
-unk_b2: .res 1 ; $b2
-unk_b3: .res 1 ; $b3
-unk_b4: .res 1 ; $b4
-UNK_b5: .res 1 ; $b5
-unk_b6: .res 2 ; $b6 ;two byte
-UNK_b8: .res 2 ; $b7
-unk_ba: .res 1 ; $ba
+UNK_AC:                     .res 2 ;mirror of ypos? object world ypos?
+UNK_AE:                     .res 2
+
+; B-Series: unk music
+unk_b0:                     .res 1 ; $b0
+unk_b1:                     .res 1 ; $b1
+unk_b2:                     .res 1 ; $b2
+unk_b3:                     .res 1 ; $b3
+unk_b4:                     .res 1 ; $b4
+UNK_b5:                     .res 1 ; $b5
+unk_b6:                     .res 2 ; $b6 ;two byte
+UNK_b8:                     .res 2 ; $b7
+unk_ba:                     .res 1 ; $ba
 ; $bb -> Something to do with music (2 bytes). Interacts with $07FF
-unk_bb: .res 2 ; $bb ;SOMETIMES two byte???? lohi??? probably
+unk_bb:                     .res 2 ; $bb ;SOMETIMES two byte???? lohi??? probably
 ; $bd -> Current music channel? (1=noise, 2=pulse1, 3=pulse2, 4=triangle, 5=dmc)?
-unk_bd: .res 1 ; $bd
-unk_be: .res 1 ; $be
-unk_bf: .res 1 ; $bf
-;basically func ram.
-UNK_C0: .res $10
-dad_call_timer: .res 3 ; $d0 ; 24 bit
-dad_call_input_timer: .res 1 ; How many multiples of 256 frames the controller hasn't been touched. Stops counting at 42 (about 3 minutes). When 42, the dad call timer also stops counting.
-UNK_D4: .res 1
-step_count: .res 1 ; $d5 ; used for poison / cold. every 8 steps inflicts damage
-UNK_D6: .res 1 ;seems to copy UNK_D4, but UNK_D4 can continue???
-post_nmi_callback: .res 3 ;either a valid JMP instruction, or the first byte is 00 (if zero, then don't jump)
-pad1_forced: .res 1 ; $da
-pad2_forced: .res 1 ; $db
-pad1_press: .res 1 ; $dc
-pad2_press: .res 1 ; $dd
-pad1_hold: .res 1 ; $de
-pad2_hold: .res 1 ; $df
-; Timer that ticks down during NMI, at a rate influenced by the frame skip setting (UNK_E7)
-current_animation_timer: .res 1
-frameskip_this_frame: .res 1
-oam_and_300_clear_flag: .res 1 ; $e2 ; Set Bit 7 before Clear OAM & $300 are, Free bit after
-sprite_object_set2_start: .res 1
-oam_set2_start: .res 1
+unk_bd:                     .res 1 ; $bd
+unk_be:                     .res 1 ; $be
+unk_bf:                     .res 1 ; $bf
+
+; C-Series: function ram?
+UNK_C0:                     .res $10
+
+; D-Series: Counters and Watchers
+dad_call_timer:             .res 3 ; $d0 ; 24 bit
+dad_call_input_timer:       .res 1 ; How many multiples of 256 frames the controller hasn't been touched. Stops counting at 42 (about 3 minutes). When 42, the dad call timer also stops counting.
+UNK_D4:                     .res 1 
+step_count:                 .res 1 ; $d5 ; used for poison / cold. every 8 steps inflicts damage
+UNK_D6:                     .res 1 ;seems to copy UNK_D4, but UNK_D4 can continue???
+post_nmi_callback:          .res 3 ;either a valid JMP instruction, or the first byte is 00 (if zero, then don't jump)
+pad1_forced:                .res 1 ; $da
+pad2_forced:                .res 1 ; $db
+pad1_press:                 .res 1 ; $dc
+pad2_press:                 .res 1 ; $dd
+pad1_hold:                  .res 1 ; $de
+pad2_hold:                  .res 1 ; $df
+
+; E-Series: NMI/Animation RAM
+current_animation_timer:    .res 1 ; $e0 Timer that ticks down during NMI, at a rate influenced by the frame skip setting (UNK_E7)
+frameskip_this_frame:       .res 1
+oam_and_300_clear_flag:     .res 1 ; $e2 ; Set Bit 7 before Clear OAM & $300 are, Free bit after
+sprite_object_set2_start:   .res 1
+oam_set2_start:             .res 1
 ; Set new_animation_timer to something nonzero to trigger the processing of the NMI command queue.
 ; You should only write to it after setting up the NMI queue, to avoid race conditions.
 ; As the name suggests, the low 7 bits are also used to initialize current_animation_timer, once/if
@@ -163,25 +190,27 @@ oam_set2_start: .res 1
 ; which is nonzero but has the low 7 bits all set to 0. That will only process the NMI queue.)
 ; Reading it and checking that it's nonzero is a way to tell if the NMI queue has been processed
 ; or not.
-new_animation_timer: .res 1 ; $e5
-nmi_data_offset: .res 1 ; $e6
-UNK_E7: .res 1 ; $e7 - low 6 bits are a frameskip setting; bit 6 seems to be a "camera shake mode" toggle; bit 7 seems unused...?
-shift_x: .res 1 ; $e8
-shift_y: .res 1 ; $e9
-nmi_mode: .res 1 ; $ea ; 01 = waiting for NMI, 80 = is running non-reentrant part of NMI handler
-irq_latch: .res 1 ; $eb
-irq_count: .res 1 ; $ec ; IRQ Count
-irq_index: .res 1 ; $ed ; IRQ routine index (multiple of 2)
-bankswitch_mode: .res 1 ; $ee ; Bankswitch "mode"  (-----mmm), $8000 MMC3 register
+new_animation_timer:        .res 1 ; $e5
+nmi_data_offset:            .res 1 ; $e6
+UNK_E7:                     .res 1 ; $e7 - low 6 bits are a frameskip setting; bit 6 seems to be a "camera shake mode" toggle; bit 7 seems unused...?
+shift_x:                    .res 1 ; $e8
+shift_y:                    .res 1 ; $e9
+nmi_mode:                   .res 1 ; $ea ; 01 = waiting for NMI, 80 = is running non-reentrant part of NMI handler
+irq_latch:                  .res 1 ; $eb
+irq_count:                  .res 1 ; $ec ; IRQ Count
+irq_index:                  .res 1 ; $ed ; IRQ routine index (multiple of 2)
+bankswitch_mode:            .res 1 ; $ee ; Bankswitch "mode"  (-----mmm), $8000 MMC3 register
 ; $ef ; Bankswitch "flags" (ff------), $8000 MMC3 register
 ;basically read only for the top two bits of BANKSELECT, set at the start of Reset
-bankswitch_flags: .res 1
-current_banks: .res 8 ; $f0 ; Current banks for each "mode" (8 bytes)
-UNK_F8: .res 4
-scroll_y: .res 1 ; $fc
-scroll_x: .res 1 ; $fd
-ram_PPUMASK: .res 1 ; $fe
-ram_PPUCTRL: .res 1 ; $ff
+bankswitch_flags:           .res 1
+
+; F-Series: PPU RAM
+current_banks:              .res 8 ; $f0 ; Current banks for each "mode" (8 bytes)
+UNK_F8:                     .res 4
+scroll_y:                   .res 1 ; $fc
+scroll_x:                   .res 1 ; $fd
+ram_PPUMASK:                .res 1 ; $fe
+ram_PPUCTRL:                .res 1 ; $ff
 
 
 ; *** RAM DEFINES ***
